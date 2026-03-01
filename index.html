@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive Presence Quiz — Ethan Evans Framework</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #0c0f1a;
+      --surface: #131726;
+      --surface2: #1c2035;
+      --border: #252a45;
+      --accent: #c8923a;
+      --accent2: #e8b86d;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #f1f5f9;
+      --muted: #8892b0;
+      --radius: 14px;
+    }
+
+    html { height: -webkit-fill-available; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 16px 40px;
+      background-image:
+        radial-gradient(ellipse at 15% 25%, rgba(200,146,58,0.08) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 75%, rgba(232,184,109,0.05) 0%, transparent 55%);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .container { width: 100%; max-width: 700px; padding-top: 12px; }
+
+    .screen { display: none; animation: fadeUp 0.4s ease both; }
+    .screen.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── SHARED CARD ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px;
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 15px 28px; border-radius: 10px;
+      font-size: 16px; font-weight: 600; cursor: pointer; border: none;
+      transition: all 0.18s ease; width: 100%;
+      touch-action: manipulation; min-height: 52px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:active { background: #d9a050; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); margin-top: 10px; }
+    .btn-outline:active { background: var(--surface2); }
+
+    /* ─── START SCREEN ─── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(200,146,58,0.12); border: 1px solid rgba(200,146,58,0.3);
+      color: var(--accent2); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 22px;
+    }
+    h1 { font-size: clamp(26px, 5vw, 40px); font-weight: 700; line-height: 1.18; letter-spacing: -0.02em; margin-bottom: 12px; }
+    h1 span { color: var(--accent2); }
+    .subtitle { color: var(--muted); font-size: 14.5px; line-height: 1.65; margin-bottom: 28px; }
+
+    .attribution {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 10px;
+      padding: 14px 18px; margin-bottom: 28px;
+    }
+    .attribution .av {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .attribution .name { font-size: 13px; font-weight: 700; }
+    .attribution .role { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 32px; }
+    .meta-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+    .meta-item .val { font-size: 20px; font-weight: 700; color: var(--accent2); display: block; }
+    .meta-item .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+    /* ─── QUIZ HEADER ─── */
+    .quiz-header {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      margin-bottom: 14px; gap: 10px;
+    }
+    .q-counter { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .q-counter span { color: var(--text); font-weight: 700; }
+
+    .progress-wrap { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width 0.4s ease; }
+
+    .timer-wrap {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 9px; white-space: nowrap;
+    }
+    .timer-num { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 22px; text-align: center; }
+    .timer-wrap.warning .timer-num { color: var(--red); }
+    .timer-wrap.warning { border-color: rgba(239,68,68,0.4); animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+      50%      { box-shadow: 0 0 0 4px rgba(239,68,68,0.12); }
+    }
+
+    .score-pill {
+      display: flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 600; color: var(--accent2);
+      background: rgba(200,146,58,0.1); border: 1px solid rgba(200,146,58,0.25);
+      border-radius: 8px; padding: 5px 9px; white-space: nowrap;
+    }
+
+    /* ─── QUESTION CARD ─── */
+    .question-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 34px; margin-bottom: 14px;
+    }
+    .scenario-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--accent); background: rgba(200,146,58,0.1);
+      border: 1px solid rgba(200,146,58,0.2); border-radius: 6px;
+      padding: 3px 10px; margin-bottom: 14px;
+    }
+    .question-text { font-size: 17px; font-weight: 600; line-height: 1.55; margin-bottom: 26px; }
+
+    .options { display: flex; flex-direction: column; gap: 9px; }
+    .option {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 16px; background: var(--surface2);
+      border: 1.5px solid var(--border); border-radius: 10px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      user-select: none; touch-action: manipulation; min-height: 52px;
+    }
+    .option:active:not(.locked) { border-color: var(--accent); background: rgba(200,146,58,0.08); }
+    @media (hover: hover) {
+      .option:hover:not(.locked) { border-color: var(--accent); background: rgba(200,146,58,0.06); }
+    }
+    .option-letter {
+      width: 32px; height: 32px; border-radius: 7px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      flex-shrink: 0; transition: all 0.15s; margin-top: 1px;
+    }
+    .option-text { font-size: 14px; line-height: 1.5; }
+
+    .option.correct { background: rgba(34,197,94,0.08); border-color: var(--green); }
+    .option.correct .option-letter { background: var(--green); border-color: var(--green); color: #fff; }
+    .option.wrong { background: rgba(239,68,68,0.07); border-color: var(--red); }
+    .option.wrong .option-letter { background: var(--red); border-color: var(--red); color: #fff; }
+    .option.locked { cursor: default; }
+
+    .action-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+    .btn-see-concept {
+      background: var(--accent); color: #fff; padding: 14px 26px;
+      border-radius: 10px; font-size: 15px; font-weight: 600; border: none;
+      cursor: pointer; display: none; align-items: center; gap: 7px; transition: background 0.18s;
+      touch-action: manipulation; min-height: 50px; width: 100%;
+      justify-content: center;
+    }
+    .btn-see-concept.visible { display: flex; animation: fadeUp 0.25s ease; }
+    .btn-see-concept:active { background: #d9a050; }
+
+    /* ─── CONCEPT SLIDE ─── */
+    .concept-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .concept-header {
+      padding: 32px 36px 28px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+    .concept-header.correct-bg {
+      background: linear-gradient(135deg, rgba(34,197,94,0.08) 0%, rgba(34,197,94,0.02) 100%);
+      border-bottom-color: rgba(34,197,94,0.15);
+    }
+    .concept-header.wrong-bg {
+      background: linear-gradient(135deg, rgba(239,68,68,0.08) 0%, rgba(239,68,68,0.02) 100%);
+      border-bottom-color: rgba(239,68,68,0.15);
+    }
+    .concept-header.timeout-bg {
+      background: linear-gradient(135deg, rgba(200,146,58,0.08) 0%, rgba(200,146,58,0.02) 100%);
+      border-bottom-color: rgba(200,146,58,0.15);
+    }
+
+    .verdict-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+    }
+    .verdict-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0; font-weight: 700;
+    }
+    .verdict-icon.correct { background: rgba(34,197,94,0.15); color: var(--green); }
+    .verdict-icon.wrong   { background: rgba(239,68,68,0.15);  color: var(--red); }
+    .verdict-icon.timeout { background: rgba(200,146,58,0.15); color: var(--accent2); }
+
+    .verdict-label { font-size: 13px; font-weight: 700; }
+    .verdict-label.correct { color: var(--green); }
+    .verdict-label.wrong   { color: var(--red); }
+    .verdict-label.timeout { color: var(--accent2); }
+
+    .right-answer-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.2);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 0;
+      font-size: 13px; color: var(--text);
+    }
+    .right-answer-row .label { color: var(--green); font-weight: 700; white-space: nowrap; margin-right: 2px; }
+
+    /* Concept body */
+    .concept-body { padding: 32px 36px; }
+
+    .concept-icon-wrap {
+      width: 60px; height: 60px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(200,146,58,0.2), rgba(232,184,109,0.1));
+      border: 1px solid rgba(200,146,58,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; margin-bottom: 20px;
+    }
+
+    .concept-name {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--accent); margin-bottom: 6px;
+    }
+
+    .concept-title {
+      font-size: 22px; font-weight: 700; line-height: 1.25;
+      letter-spacing: -0.01em; margin-bottom: 14px;
+    }
+    .concept-title span { color: var(--accent2); }
+
+    .concept-quote {
+      background: var(--surface2); border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0; padding: 12px 16px;
+      font-size: 13.5px; font-style: italic; color: var(--muted);
+      line-height: 1.6; margin-bottom: 20px;
+    }
+    .concept-quote strong { color: var(--accent2); font-style: normal; }
+
+    .concept-explanation {
+      font-size: 14px; line-height: 1.75; color: var(--muted); margin-bottom: 24px;
+    }
+    .concept-explanation strong { color: var(--text); }
+
+    .concept-takeaway {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: rgba(200,146,58,0.07); border: 1px solid rgba(200,146,58,0.2);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 28px;
+    }
+    .concept-takeaway .tw { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .concept-takeaway .tc { font-size: 13px; line-height: 1.55; color: var(--text); }
+    .concept-takeaway .tc strong { color: var(--accent2); }
+
+    .btn-next-q {
+      background: var(--accent); color: #fff; padding: 15px 28px;
+      border-radius: 10px; font-size: 16px; font-weight: 600; border: none;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      gap: 8px; width: 100%; transition: background 0.18s;
+      touch-action: manipulation; min-height: 52px;
+    }
+    .btn-next-q:active { background: #d9a050; }
+
+    /* ─── RESULTS ─── */
+    .results-header { text-align: center; margin-bottom: 28px; }
+    .results-emoji { font-size: 52px; margin-bottom: 10px; display: block; }
+    .results-header h2 { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+    .results-header p { color: var(--muted); font-size: 14px; }
+
+    .score-ring-wrap { display: flex; justify-content: center; margin: 24px 0; }
+    .score-ring { position: relative; width: 140px; height: 140px; }
+    .score-ring svg { transform: rotate(-90deg); width: 140px; height: 140px; }
+    .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 10; }
+    .ring-fill {
+      fill: none; stroke: url(#ringGrad); stroke-width: 10; stroke-linecap: round;
+      stroke-dasharray: 351; stroke-dashoffset: 351; transition: stroke-dashoffset 1.2s ease;
+    }
+    .score-ring-label {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .score-ring-label .big { font-size: 30px; font-weight: 800; }
+    .score-ring-label .sml { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+    .stat-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 15px; text-align: center; }
+    .stat-box .v { font-size: 20px; font-weight: 700; }
+    .stat-box .l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+    .stat-box.green .v { color: var(--green); }
+    .stat-box.red .v   { color: var(--red); }
+    .stat-box.gold .v  { color: var(--accent2); }
+
+    .review-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+    .review-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 24px; }
+    .review-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 13px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    .review-icon {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 10px;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .review-icon.c { background: rgba(34,197,94,0.14); color: var(--green); }
+    .review-icon.w { background: rgba(239,68,68,0.14); color: var(--red); }
+    .review-item .rq { font-size: 12.5px; color: var(--text); font-weight: 500; margin-bottom: 2px; }
+    .review-item .rc { font-size: 11.5px; color: var(--accent2); font-weight: 600; }
+
+    .result-btns { display: flex; flex-direction: column; gap: 9px; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    @media (max-width: 480px) {
+      body { padding: 12px 12px 48px; }
+      .container { padding-top: 4px; }
+      .card { padding: 24px 20px; }
+      .question-card { padding: 22px 18px; }
+      .concept-header { padding: 24px 20px 22px; }
+      .concept-body { padding: 24px 20px; }
+      .meta-grid { grid-template-columns: 1fr 1fr; }
+      h1 { font-size: 26px; }
+      .question-text { font-size: 15.5px; }
+      .option-text { font-size: 13.5px; }
+      .concept-title { font-size: 19px; }
+      .concept-explanation { font-size: 13.5px; }
+      .quiz-header { gap: 7px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══ START ═══ -->
+  <div id="startScreen" class="screen active">
+    <div class="card">
+      <div class="badge">
+        <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg>
+        Leadership Assessment
+      </div>
+      <h1>Executive Presence<br><span>How to Answer</span> with Impact</h1>
+      <p class="subtitle">
+        7 real-world scenarios based on Ethan Evans's executive presence framework.
+        After each question, you'll get a full breakdown of the concept and why it matters.
+      </p>
+      <div class="attribution">
+        <div class="av">👤</div>
+        <div>
+          <div class="name">Ethan Evans Framework</div>
+          <div class="role">Retired Amazon VP · Executive Coach · LinkedIn Top Voice</div>
+        </div>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item"><span class="val">7</span><span class="lbl">Scenarios</span></div>
+        <div class="meta-item"><span class="val">25s</span><span class="lbl">Per Question</span></div>
+        <div class="meta-item"><span class="val">Concept</span><span class="lbl">After Each</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()">
+        Start Assessment
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ QUIZ ═══ -->
+  <div id="quizScreen" class="screen">
+    <div class="quiz-header">
+      <div class="q-counter">Scenario <span id="qNum">1</span> / 7</div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:14.28%"></div></div>
+      <div class="timer-wrap" id="timerWrap">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+        </svg>
+        <span class="timer-num" id="timerNum">25</span>
+      </div>
+      <div class="score-pill">⭐ <span id="scoreDisplay">0</span></div>
+    </div>
+
+    <div class="question-card">
+      <div class="scenario-tag" id="scenarioTag">Scenario</div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsContainer"></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-see-concept" id="seeConceptBtn" onclick="showConcept()">
+        See the Concept
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ CONCEPT SLIDE ═══ -->
+  <div id="conceptScreen" class="screen">
+    <div class="concept-card">
+      <div class="concept-header" id="conceptHeader">
+        <div class="verdict-row">
+          <div class="verdict-icon" id="verdictIcon"></div>
+          <div>
+            <div class="verdict-label" id="verdictLabel"></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="verdictSub"></div>
+          </div>
+        </div>
+        <div class="right-answer-row" id="rightAnswerRow">
+          <span class="label">✓ Correct answer:</span>
+          <span id="rightAnswerText"></span>
+        </div>
+      </div>
+
+      <div class="concept-body">
+        <div class="concept-icon-wrap" id="conceptIcon"></div>
+        <div class="concept-name" id="conceptName"></div>
+        <div class="concept-title" id="conceptTitle"></div>
+        <div class="concept-quote" id="conceptQuote"></div>
+        <div class="concept-explanation" id="conceptExplanation"></div>
+        <div class="concept-takeaway" id="conceptTakeaway"></div>
+        <button class="btn-next-q" id="nextQBtn" onclick="nextQuestion()"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RESULTS ═══ -->
+  <div id="resultsScreen" class="screen">
+    <div class="card">
+      <div class="results-header">
+        <span class="results-emoji" id="resultsEmoji">🏆</span>
+        <h2 id="resultsTitle">Assessment Complete</h2>
+        <p id="resultsSubtitle">Here's your executive presence score</p>
+      </div>
+      <div class="score-ring-wrap">
+        <div class="score-ring">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#c8923a"/>
+                <stop offset="100%" style="stop-color:#e8b86d"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="56"/>
+            <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="56"/>
+          </svg>
+          <div class="score-ring-label">
+            <span class="big" id="ringScore">0/7</span>
+            <span class="sml" id="ringPct">0%</span>
+          </div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box green"><div class="v" id="statCorrect">0</div><div class="l">Correct</div></div>
+        <div class="stat-box red"><div class="v" id="statWrong">0</div><div class="l">Wrong</div></div>
+        <div class="stat-box gold"><div class="v" id="statTime">0s</div><div class="l">Avg Time</div></div>
+      </div>
+      <div class="review-title">Scenario Review</div>
+      <div class="review-list" id="reviewList"></div>
+      <div class="result-btns">
+        <button class="btn btn-primary" onclick="restartQuiz()">
+          Retake Assessment
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg>
+        </button>
+        <button class="btn btn-outline" onclick="goHome()">Back to Home</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+const QUESTIONS = [
+  {
+    tag: "Hallway Conversation",
+    q: "The CEO stops you in the hallway and says, \"Give me a quick update on the product launch.\" You have 90 seconds. What do you do?",
+    opts: [
+      "Walk her through the full project timeline so she has the complete picture",
+      "Say you'd love to schedule a proper meeting to present everything thoroughly",
+      "Lead with current status and the one key next step, then stop when she's satisfied",
+      "Ask which aspect she wants to hear about so you can tailor the answer"
+    ],
+    ans: 2,
+    concept: {
+      icon: "⚡",
+      name: "Ethan Evans's Core Principle",
+      title: "<span>Be Bright,</span> Be Quick, Be Gone",
+      quote: "\"Executives respect leaders who deliver smart, concise value — and then stop.\" <strong>— Ethan Evans</strong>",
+      explanation: "This is one of Ethan Evans's most cited pieces of guidance. When an executive catches you in the hallway, a long answer signals that you can't prioritize. A request to schedule something signals you're not ready. And asking what they want to hear signals you don't own your material.\n\nThe executive move is to lead with the <strong>current status</strong> (one sentence), the <strong>key next step</strong> (one sentence), and then stop — letting her ask for more if she wants it. You've delivered value in 30 seconds and left her feeling informed, not talked at.",
+      takeaway: "<strong>The principle:</strong> Deliver your most important point clearly, then get out of the way. Over-explaining after you've made your case dilutes your impact — and your credibility."
+    }
+  },
+  {
+    tag: "Unexpected Question",
+    q: "You're presenting a roadmap to the SVP and she interrupts: \"What's your take on the competitive threat from Company X?\" You hadn't prepared for this. What do you do?",
+    opts: [
+      "Say 'Great question' and buy time by repeating the question back",
+      "Pause briefly, state your honest assessment directly, then offer to follow up with data",
+      "Explain that this falls outside your area and suggest she speak to the strategy team",
+      "Walk through everything you know about Company X before giving your opinion"
+    ],
+    ans: 1,
+    concept: {
+      icon: "🎯",
+      name: "Answering Under Pressure",
+      title: "State Your View <span>First. Always.</span>",
+      quote: "\"Think on your feet, listen actively, and respond to tough questions in real-time — that's executive presence under pressure.\" <strong>— Ethan Evans</strong>",
+      explanation: "Being caught off guard is a test of executive presence, not a trap. Evans teaches that the right response is always to <strong>lead with your honest view first</strong> — even imperfect — then offer to support it with data.\n\nSaying 'great question' is transparent stalling. Redirecting to another team signals you won't own a position. Walking through background first signals you don't trust your own judgment. The composed, direct answer — even when you're not 100% certain — is what reads as executive-ready.",
+      takeaway: "<strong>The principle:</strong> Bottom-Line-Up-Front (BLUF). Your opinion comes first, context comes second. Executives who wait until the end of their thinking to share their view lose the room before they get there."
+    }
+  },
+  {
+    tag: "Under Fire",
+    q: "You've just presented your team's Q3 strategy. A senior director says: \"This is too conservative. You're not thinking big enough.\" The room goes quiet. What do you do?",
+    opts: [
+      "Apologize and agree to rethink the entire strategy",
+      "Get visibly flustered and explain how hard your team worked on this",
+      "Stay calm, acknowledge the input, then explain your rationale and invite specific feedback",
+      "Redirect: \"I'd love to hear what 'big enough' looks like to you\""
+    ],
+    ans: 2,
+    concept: {
+      icon: "🛡️",
+      name: "Handling Pushback",
+      title: "Don't Collapse. <span>Don't Counter-Attack.</span>",
+      quote: "\"Willingness to take an unpopular position — while remaining open to changing your mind — builds respect.\" <strong>— Ethan Evans</strong>",
+      explanation: "When challenged publicly, most people do one of two things: collapse immediately (which destroys your authority) or get defensive (which makes you look reactive and insecure). Both are wrong.\n\nEvans teaches a third path: <strong>acknowledge the challenge, hold your ground with reasoning, and invite real dialogue.</strong> This signals emotional control, confidence, and intellectual honesty — all at once. Redirecting with a question looks like deflection. Collapsing looks like you didn't believe your own strategy. The steady, composed response is the executive response.",
+      takeaway: "<strong>The principle:</strong> Composure under challenge is where executive presence is most visible. The room isn't just evaluating your strategy — they're evaluating whether you can lead when things get hard."
+    }
+  },
+  {
+    tag: "Crisis in the Room",
+    q: "You're leading a town hall with 60 people when you see a Slack alert: your product just went down in production. Anxiety spreads on a few faces who've seen the same alert. What do you do?",
+    opts: [
+      "Immediately stop the meeting and announce the outage — people deserve to know",
+      "Visibly check your phone, look concerned, and whisper to a colleague",
+      "Maintain your composure, finish your current thought, then calmly excuse yourself to handle it",
+      "Ignore it completely — you can't let a technical issue derail a leadership moment"
+    ],
+    ans: 2,
+    concept: {
+      icon: "🧊",
+      name: "Emotional Composure",
+      title: "If You Panic, <span>They Panic.</span>",
+      quote: "\"Maintain a poker face. If leaders show panic, teams will panic.\" <strong>— Ethan Evans</strong>",
+      explanation: "Composure is one of the most visible markers of executive presence — and crises are where it gets tested most. Evans is clear: your emotional state is contagious. The moment you visibly react with alarm, you've transferred your anxiety to 60 people.\n\nStopping abruptly spreads panic. Visibly checking your phone and whispering signals that something is wrong before you've assessed how wrong. Ignoring it entirely is also wrong — the situation needs handling. The right move: <strong>finish your thought calmly</strong> (signaling control), then step away deliberately. You're handling it — you're just not broadcasting the alarm.",
+      takeaway: "<strong>The principle:</strong> Executive composure isn't about suppressing reality — it's about choosing what signal you send. Leaders earn trust by being the calm in the storm, not the first to sound the alarm."
+    }
+  },
+  {
+    tag: "Escalating to Your VP",
+    q: "A vendor just told you they can't deliver on time — 6 weeks delayed. You have 10 minutes with your VP. How do you open?",
+    opts: [
+      "\"I need to give you some background on the vendor relationship first...\"",
+      "\"We have a problem. The vendor is delayed. I wanted to flag it before things got worse.\"",
+      "\"I recommend we switch to Vendor B immediately. I've evaluated two alternatives, I need your approval, and I'll have a revised plan to you by Thursday.\"",
+      "\"I wanted to loop you in before I make any decisions — what would you like me to do?\""
+    ],
+    ans: 2,
+    concept: {
+      icon: "📋",
+      name: "Managing Up",
+      title: "Bring Solutions, <span>Not Problems.</span>",
+      quote: "\"They don't pay you to bring them problems. They pay you to solve them.\" <strong>— Ethan Evans</strong>",
+      explanation: "Evans teaches a specific formula for every executive conversation about a problem: lead with <strong>(1) your recommendation, (2) what you've already considered, (3) what support you need, and (4) your follow-up timeline.</strong>\n\nOption C hits all four. Starting with background signals you're a narrator, not a decision-maker. Saying 'I wanted to flag it' shows awareness but no ownership. Asking what they'd like you to do puts the cognitive load back on the executive — the opposite of what you were hired for. Walking in with a clear recommendation and a plan is the defining difference between a strong individual contributor and an executive.",
+      takeaway: "<strong>The formula:</strong> Recommendation → What I've considered → What I need from you → When you'll hear back. In that order, every time."
+    }
+  },
+  {
+    tag: "The 5-Minute Warning",
+    q: "You've prepared a 20-minute executive presentation for weeks. Two minutes before it starts, you're told the CEO only has 5 minutes today. What do you do?",
+    opts: [
+      "Politely push back — 5 minutes isn't enough to do the topic justice",
+      "Present as planned but move faster, fitting in as much as possible",
+      "Instantly identify your single most critical point, lead with that, and make a clear ask",
+      "Ask to reschedule for when you have the full time slot"
+    ],
+    ans: 2,
+    concept: {
+      icon: "⏱️",
+      name: "Adaptability Under Pressure",
+      title: "Adapt to the Room. <span>Not the Other Way Around.</span>",
+      quote: "\"Be bright, be quick, be gone — and adapt when the room changes on you.\" <strong>— Ethan Evans</strong>",
+      explanation: "This scenario tests a deeper application of Evans's core principle: not just being concise when conditions are stable, but <strong>instantly reprioritizing when conditions change.</strong>\n\nPushing back signals poor judgment — the CEO's time isn't a negotiation. Rushing through 20 minutes in 5 is disrespectful and ineffective. Rescheduling wastes the opportunity in front of you. The executive move is to triage instantly: identify your one most important point, lead with it, make a specific ask, and stop. A crisp 4-minute delivery will land ten times better than a rushed 20-minute one.",
+      takeaway: "<strong>The principle:</strong> Executive presence includes knowing how to deliver maximum impact in minimum time — especially when the plan changes. The ability to adapt without flinching IS the skill."
+    }
+  },
+  {
+    tag: "Blank on Stage",
+    q: "You're presenting to the C-suite. The CFO asks: \"What's the IRR on this investment over 5 years?\" You don't have that number. The room is silent. What do you do?",
+    opts: [
+      "Give a rough estimate so you don't appear underprepared",
+      "Explain why IRR is less relevant than the metrics you do have",
+      "Stay composed and say clearly: \"I don't have that figure with me — I'll get it to you by end of day.\"",
+      "Turn to your finance colleague in the room and ask them to answer"
+    ],
+    ans: 2,
+    concept: {
+      icon: "🎖️",
+      name: "Recovering from Stumbles",
+      title: "Confident Honesty <span>Beats a Bluff.</span> Every Time.",
+      quote: "\"How to recover from stumbles and unanswerable questions is itself a test of executive presence.\" <strong>— Ethan Evans</strong>",
+      explanation: "Evans explicitly teaches recovery as a skill — because stumbles happen at every level, and how you handle them is more memorable than the stumble itself.\n\nGuessing risks your credibility the moment the real number surfaces. Reframing the question looks evasive and sounds defensive. Deflecting to a colleague in the room signals you don't own your material. <strong>The power move is composed honesty with a concrete commitment</strong>: 'I don't have that — I'll get it to you by EOD.' This answer signals three things executives look for: integrity, composure under pressure, and follow-through.",
+      takeaway: "<strong>The principle:</strong> Not knowing an answer is not a failure of executive presence. Panicking, bluffing, or deflecting is. Own the gap confidently, commit to a timeline, and deliver."
+    }
+  }
+];
+
+const TOTAL = QUESTIONS.length;
+let current = 0, score = 0, timer = null, timeLeft = 25;
+let answered = false, results = [], questionStartTime = 0, totalTime = 0;
+let lastWasCorrect = false, lastTimedOut = false;
+
+function $(id) { return document.getElementById(id); }
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function startQuiz() {
+  current = 0; score = 0; results = []; totalTime = 0;
+  $('scoreDisplay').textContent = 0;
+  show('quizScreen');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false; timeLeft = 25;
+  questionStartTime = Date.now();
+  const q = QUESTIONS[current];
+
+  $('qNum').textContent = current + 1;
+  $('progressBar').style.width = ((current + 1) / TOTAL * 100) + '%';
+  $('questionText').textContent = q.q;
+  $('scenarioTag').textContent = q.tag;
+
+  const container = $('optionsContainer');
+  container.innerHTML = '';
+  ['A','B','C','D'].forEach((letter, i) => {
+    const el = document.createElement('div');
+    el.className = 'option';
+    el.innerHTML = `<div class="option-letter">${letter}</div><div class="option-text">${q.opts[i]}</div>`;
+    el.addEventListener('click', () => selectAnswer(i, el));
+    container.appendChild(el);
+  });
+
+  $('seeConceptBtn').classList.remove('visible');
+  $('timerWrap').classList.remove('warning');
+  $('timerNum').textContent = 25;
+  clearInterval(timer);
+  timer = setInterval(tick, 1000);
+}
+
+function tick() {
+  timeLeft--;
+  $('timerNum').textContent = timeLeft;
+  if (timeLeft <= 6) $('timerWrap').classList.add('warning');
+  if (timeLeft <= 0) { clearInterval(timer); if (!answered) timeOut(); }
+}
+
+function timeOut() {
+  answered = true; lastTimedOut = true; lastWasCorrect = false;
+  totalTime += 25;
+  results.push({ correct: false, timedOut: true, qi: current });
+  lockOptions();
+  document.querySelectorAll('.option')[QUESTIONS[current].ans].classList.add('correct');
+  $('seeConceptBtn').classList.add('visible');
+}
+
+function selectAnswer(idx, el) {
+  if (answered) return;
+  answered = true; lastTimedOut = false;
+  clearInterval(timer);
+  const elapsed = Math.round((Date.now() - questionStartTime) / 1000);
+  totalTime += Math.min(elapsed, 25);
+  const isCorrect = idx === QUESTIONS[current].ans;
+  lastWasCorrect = isCorrect;
+  if (isCorrect) { score++; $('scoreDisplay').textContent = score; el.classList.add('correct'); }
+  else { el.classList.add('wrong'); }
+  results.push({ correct: isCorrect, chosen: idx, qi: current });
+  lockOptions();
+  document.querySelectorAll('.option')[QUESTIONS[current].ans].classList.add('correct');
+  $('seeConceptBtn').classList.add('visible');
+}
+
+function lockOptions() { document.querySelectorAll('.option').forEach(o => o.classList.add('locked')); }
+
+function showConcept() {
+  const q = QUESTIONS[current];
+  const c = q.concept;
+  const isLast = current === TOTAL - 1;
+
+  // Header styling
+  const header = $('conceptHeader');
+  header.className = 'concept-header';
+  if (lastTimedOut) header.classList.add('timeout-bg');
+  else if (lastWasCorrect) header.classList.add('correct-bg');
+  else header.classList.add('wrong-bg');
+
+  // Verdict
+  const icon = $('verdictIcon');
+  const label = $('verdictLabel');
+  const sub = $('verdictSub');
+  if (lastTimedOut) {
+    icon.className = 'verdict-icon timeout'; icon.textContent = '⏰';
+    label.className = 'verdict-label timeout'; label.textContent = "Time's Up";
+    sub.textContent = 'You ran out of time on this one';
+  } else if (lastWasCorrect) {
+    icon.className = 'verdict-icon correct'; icon.textContent = '✓';
+    label.className = 'verdict-label correct'; label.textContent = 'Correct!';
+    sub.textContent = 'Great executive instinct';
+  } else {
+    icon.className = 'verdict-icon wrong'; icon.textContent = '✗';
+    label.className = 'verdict-label wrong'; label.textContent = 'Not quite';
+    sub.textContent = 'Here\'s the executive approach';
+  }
+
+  // Right answer
+  $('rightAnswerText').textContent = q.opts[q.ans];
+
+  // Concept content
+  $('conceptIcon').textContent = c.icon;
+  $('conceptName').textContent = c.name;
+  $('conceptTitle').innerHTML = c.title;
+  $('conceptQuote').innerHTML = c.quote;
+
+  // Format explanation with line breaks
+  $('conceptExplanation').innerHTML = c.explanation.replace(/\n/g, '<br><br>');
+  $('conceptTakeaway').innerHTML = `<span class="tw">💡</span><span class="tc">${c.takeaway}</span>`;
+
+  // Button label
+  const btn = $('nextQBtn');
+  if (isLast) {
+    btn.innerHTML = 'See Your Results <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+  } else {
+    btn.innerHTML = `Next Scenario (${current + 2}/${TOTAL}) <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`;
+  }
+
+  show('conceptScreen');
+}
+
+function nextQuestion() {
+  if (current < TOTAL - 1) {
+    current++;
+    show('quizScreen');
+    loadQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  clearInterval(timer);
+  show('resultsScreen');
+  const pct = Math.round((score / TOTAL) * 100);
+  const avgTime = Math.round(totalTime / TOTAL);
+
+  let emoji, title, sub;
+  if (pct === 100)    { emoji = '🏆'; title = 'Executive Level!';    sub = 'Perfect — you have deep command of every principle.'; }
+  else if (pct >= 80) { emoji = '⭐'; title = 'Strong Presence!';    sub = 'You clearly understand the Ethan Evans framework.'; }
+  else if (pct >= 60) { emoji = '💼'; title = 'Developing Well!';    sub = 'Good foundation — a few key areas to sharpen.'; }
+  else if (pct >= 40) { emoji = '📖'; title = 'Keep Practicing!';    sub = 'Review the concept slides and retake to reinforce.'; }
+  else                { emoji = '🌱'; title = 'Room to Grow!';       sub = 'Study each concept slide — these principles are learnable.'; }
+
+  $('resultsEmoji').textContent = emoji;
+  $('resultsTitle').textContent = title;
+  $('resultsSubtitle').textContent = sub;
+  $('ringScore').textContent = `${score}/${TOTAL}`;
+  $('ringPct').textContent = `${pct}%`;
+  $('statCorrect').textContent = score;
+  $('statWrong').textContent = TOTAL - score;
+  $('statTime').textContent = avgTime + 's';
+
+  const circumference = 2 * Math.PI * 56;
+  setTimeout(() => {
+    $('ringFill').style.strokeDashoffset = circumference - (pct / 100) * circumference;
+  }, 100);
+
+  const list = $('reviewList');
+  list.innerHTML = '';
+  results.forEach((r, i) => {
+    const q = QUESTIONS[r.qi];
+    const cls = r.correct ? 'c' : 'w';
+    const icon = r.correct ? '✓' : '✗';
+    const conceptTitle = q.concept.title.replace(/<[^>]+>/g, '');
+    list.innerHTML += `
+      <div class="review-item">
+        <div class="review-icon ${cls}">${icon}</div>
+        <div>
+          <div class="rq">Scenario ${i+1}: ${q.tag}</div>
+          <div class="rc">Concept: ${conceptTitle}</div>
+        </div>
+      </div>`;
+  });
+}
+
+function restartQuiz() { startQuiz(); }
+function goHome() {
+  clearInterval(timer);
+  $('ringFill').style.strokeDashoffset = 351;
+  show('startScreen');
+}
+</script>
+</body>
+</html>
